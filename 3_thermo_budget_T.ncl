@@ -4,8 +4,8 @@
 ; using advect_variable_cfd on a regional grid
 ;-----------------------------------------
 begin
-   infile  = "/home/lacrio/DATA/term_cal/era5_ml_recon_p/era5_ml_tuvwp_20210208_20210212.nc"
-   outfile = "/home/lacrio/DATA/term_cal/budget_ml/budget_era5_ml_20210208_20210212.nc"
+   infile  = "/home/lacrio/DATA/term_cal/era5_ml_recon_p/era5_ml_tuvwp_20190131_20190208.nc"
+   outfile = "/home/lacrio/DATA/term_cal/budget_ml/budget_era5_ml_20190131_20190208.nc"
   ;infile  = input
   ;outfile = output
 
@@ -33,7 +33,6 @@ begin
     T = T(:,:,::-1,:)
     U = U(:,:,::-1,:)
     V = V(:,:,::-1,:)
-    P = P(:,:,::-1,:)
     lat = T&latitude
     lon = T&longitude
   end if
@@ -47,6 +46,12 @@ begin
   time = todouble(f->valid_time)
   time = time - time(0)
   time@units = "seconds since start"
+  ntime           = dimsizes(time)
+  print(time)
+  print(ntime)
+
+  W = w
+  P = P
 
   ;===============================
   ; dT/dt
@@ -87,22 +92,41 @@ begin
   printMinMax(Tgry(0,0,:,:), True)
   print("✅ adv + grads ok")
 
+  printVarSummary(T)
+  printVarSummary(P)
 
   dT_dp = (center_finite_diff_n(T, P, False, 0, 1)) 
-  adv_T_vertical   = -w * dT_dp
+  adv_T_vertical   = -W * dT_dp
+
+  copy_VarCoords(T, dT_dp)
+
   copy_VarCoords(T, adv_T_vertical)
   adv_T_vertical@long_name = "temp advection"
   adv_T_vertical@units     = "K/s"
   printMinMax(adv_T_vertical(0,0,:,:), True)
   print("✅ vertical adv + grads ok")
+  ;=========================================
+  ; Adiabatic term
+  ;=========================================
 
-  ;===============================
-  ; RESIDUAL (DIABATIC TERM)
-  ;===============================
-  RES = dT_dt + Tadv + adv_T_vertical
+  Rd    = 287.0
+  Cp    = 1004.0
+  kappa = Rd/Cp
+
+  adiabatic = (kappa * T * W) / P
+
+  copy_VarCoords(T, adiabatic)
+  adiabatic@long_name = "Adiabatic temperature tendency"
+  adiabatic@units = "K/s"
+
+  ;=========================================
+  ; Residual (Diabatic Heating)
+  ;=========================================
+
+  RES = dT_dt + Tadv + adv_T_vertical ;- adiabatic
 
   copy_VarCoords(T, RES)
-  RES@long_name = "Residual (diabatic heating)"
+  RES@long_name = "Residual diabatic heating"
   RES@units = "K/s"
 
   ; ---- Write output (NetCDF-4 supports int64 time coords)
@@ -113,7 +137,8 @@ begin
   fout = addfile(outfile,"c")
 
   printVarSummary(dT_dt)
-  print(dT_dt&valid_time)
+
+  fout->T       = T
 
   fout->dT_dt   = dT_dt
 
@@ -122,8 +147,11 @@ begin
   fout->tgrady  = Tgry
 
   fout->t_adv_v  = adv_T_vertical
-
+  fout->dT_dp    = dT_dp
+  fout->adiabatic  = adiabatic
   fout->Q  = RES
 
   print("✅ wrote: " + outfile)
+
+
 end

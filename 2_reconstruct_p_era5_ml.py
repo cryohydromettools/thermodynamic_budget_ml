@@ -122,11 +122,11 @@ def reconstruct_pressure_era5_ml(
 
 
 ds_ml = xr.open_dataset(
-    "/home/lacrio/DATA/term_cal/era5_ml/era5_ml_20210208_20210212_tuvw.nc"
+    "/home/lacrio/DATA/term_cal/era5_ml/era5_ml_20190131_20190208_tuvw.nc"
 )
 
 ds_sfc = xr.open_dataset(
-    "/home/lacrio/DATA/term_cal/era5_ml/era5_ml_20210208_20210212_lnsp.nc"
+    "/home/lacrio/DATA/term_cal/era5_ml/era5_ml_20190131_20190208_lnsp.nc"
 ).squeeze()
 
 ab_coef = pd.read_csv(
@@ -141,4 +141,4 @@ ds_ml = reconstruct_pressure_era5_ml(
     ab_coef
 )
 
-ds_ml.to_netcdf("/home/lacrio/DATA/term_cal/era5_ml_recon_p/era5_ml_tuvwp_20210208_20210212.nc")
+ds_ml.to_netcdf("/home/lacrio/DATA/term_cal/era5_ml_recon_p/era5_ml_tuvwp_20190131_20190208.nc")
