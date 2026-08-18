@@ -8,8 +8,8 @@ import os
 # USER INPUT
 # =====================================================
 
-date_start = "2019-01-31"
-date_end   = "2019-02-08"
+date_start = "2020-01-31"
+date_end   = "2020-02-15"
 
 area = [-70, -78, -45, -52]
 save_dir = "/home/lacrio/DATA/term_cal/era5_ml"
@@ -56,7 +56,7 @@ c.retrieve(
 
         "levtype": "ml",
 
-        "levelist": "117/127/137",
+        "levelist": "122/123/127/137",
 
         "param": "130/131/132/135",
 
